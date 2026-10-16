@@ -1,49 +1,60 @@
-# Architecture and engineering decisions
+# Data science architecture
 
-The initial design is a local, modular Python application. The choices below are proposed starting points, not claims about implemented features or measured quality.
+The central system is an **offline, reproducible recommendation research pipeline**. Streamlit is the default lightweight frontend for inspecting its outputs. The design is proposed; no runtime implementation or measured gains are claimed yet.
 
-## Recommendation path
+## Two execution phases
+
+**Research/build phase:** ingest and match data, perform EDA, define evaluation splits, prepare features, run baselines and hybrid experiments, analyze errors, and save the selected artifacts. Notebooks support exploration; shared Python modules make important processing and experiments repeatable.
+
+**Demonstration phase:** a single Streamlit entrypoint loads saved artifacts and calls the local Python recommender. It presents seed-song/fixed-mood inputs, metadata filters, ranked results, and compact explanation plots. Keep ingestion, learned-transform fitting, and corpus-wide model computation out of UI callbacks.
 
 ```mermaid
 sequenceDiagram
-    actor User
-    participant UI as Application
-    participant Query as Query builder
-    participant Search as Retrieval
-    participant Rank as Hybrid ranker
-    User->>UI: Select seed songs or a fixed mood
-    UI->>Query: Inputs, metadata filters and result count
-    Query->>Search: Query representation and candidate constraints
-    Search-->>Rank: Candidate IDs and component similarities
-    Rank->>Rank: Exclude seeds, deduplicate and combine scores
-    Rank-->>UI: Ranked songs, component scores and explanation data
-    UI-->>User: Recommendations and linked visualizations
+    actor Researcher
+    actor Listener
+    participant Pipeline as Offline research pipeline
+    participant Artifacts as Versioned local artifacts
+    participant UI as Streamlit demo
+    participant Model as Local recommendation function
+    Researcher->>Pipeline: Run EDA, feature preparation and experiments
+    Pipeline-->>Researcher: Metrics, ablations and error analysis
+    Researcher->>Artifacts: Freeze selected configuration and outputs
+    UI->>Artifacts: Load catalog, features and configuration
+    Listener->>UI: Select songs or mood and filters
+    UI->>Model: Recommend using loaded artifacts
+    Model-->>UI: Ranked songs and component scores
+    UI-->>Listener: Results table and explanation plots
 ```
 
-The shared response contract should include song IDs, ranks, score components, relevant metadata, and missing-feature flags. Evaluation consumes the same ranking output as the interface. A separate HTTP service is optional; start with a stable Python module contract.
+The MVP runs in one Python environment with direct function calls. A separate HTTP service or deployment platform is outside the current plan.
 
 ## Data and model decisions
 
-| Component | Initial direction | Decision or validation required |
+| Component | Starting point | Scientific or implementation check |
 |---|---|---|
-| **Catalog** | Versioned local metadata/features with stable song IDs | Verify provenance, permitted uses, required columns, duplicates, and overlap with evaluation references. Live Spotify audio-feature availability must not be assumed. |
-| **Lyrics** | LRCLIB retrieval using track/artist and preferably album/duration | Audit ambiguous matches and search fallbacks; distinguish instrumental, missing, failed, and matched records. Add caching, resumability, and bounded retries. |
-| **Lyric representation** | A pinned pretrained encoder; `all-MiniLM-L6-v2` is a candidate | Its English-first model card documents 384-dimensional vectors and a 256-wordpiece limit. Validate lyric chunking/pooling and unsupported-language behavior. |
-| **Audio representation** | Available permitted numeric features, scaled consistently | Fit learned transformations on training data; preserve missing-feature flags. |
-| **Retrieval** | Exact cosine search for the initial benchmark | Introduce Qdrant only if catalog size, latency, or filtering warrants it; create typed indexes for filtered payload fields before ingestion. |
-| **Ranking** | A configurable combination of lyric and audio similarity | Calibrate component scales and weights on validation queries. Specify behavior when one signal is absent; do not equate raw similarity with recommendation accuracy. |
-| **Interface** | Streamlit + Plotly as an MVP candidate | Confirm that linked mood/feature views support the intended interactions. Keep UI-specific code outside the recommendation logic. |
+| **Catalog and EDA** | Versioned local tabular data and stable song IDs | Audit provenance, joins, duplicates, missingness, lyric coverage, feature distributions, and available language/genre/artist slices. Save analysis figures. |
+| **Lyrics** | LRCLIB matching and a repeatable cleaning pipeline | Audit ambiguous matches and search fallbacks. Preserve missing/instrumental/error statuses and quantify their impact on the experiment population. |
+| **Lyric features** | Pinned pretrained encoder; `all-MiniLM-L6-v2` is a candidate | Compare chunking/pooling with truncation, record language support and the model's documented length limit, and save the encoding configuration. |
+| **Audio features** | Available permitted numeric attributes | Fit learned transformations on training data and reuse them elsewhere; retain missing-feature flags. |
+| **Retrieval** | Exact cosine search over local, song-ID-aligned arrays | Establish correctness, memory use and latency before considering Qdrant. Keep exact search as the reference implementation. |
+| **Hybrid model** | Configurable normalized lyric/audio score combination | Tune weights on validation queries; ablate feature groups and fallback/diversity policies, then freeze the model for held-out reporting. |
+| **Streamlit demo** | One simple UI over the local recommender | Load selected artifacts once and reuse them; UI changes must not change the experiment or model implementation. |
 
-Before ingesting a source into model processing, record whether its terms permit the intended use. Spotify's policy and API restrictions make source verification an early dependency; a third-party download alone does not establish permission. Choose a suitable alternative when necessary.
+Verify source access and permitted transformations before ingestion. Live Spotify audio-feature access must not be assumed. Document the data/lyric storage and sharing decisions with the artifact manifest.
 
-## Evaluation boundaries
+## Artifact boundary and local function
 
-- Freeze query cases, relevance judgments, and candidate constraints before final comparison. Keep tuning separate from held-out reporting.
-- Compare **lyric-only, audio-only, seeded random, and hybrid** methods under the same protocol. Add ranking metrics such as Precision@5 or nDCG@5 only when suitable relevance judgments exist.
-- MuSe offers tag-derived valence, arousal, and dominance estimates. Audit catalog joins and treat these as a noisy external reference, complemented by independent listener ratings.
-- Do not feed held-out mood labels into ranking and then use those same labels to claim an independent mood evaluation.
-- Measure data coverage and matching quality separately from perceived recommendation relevance. Report latency, diversity, and missing-data behavior alongside quality.
-- Local LLM summaries and reranking are experimental branches of the design. Keep them only when they demonstrate useful gains at acceptable runtime cost.
+The research run should produce a processed catalog, song-ID-aligned feature arrays, fitted audio transforms, ranking configuration, and a manifest identifying data versions, model revisions, preprocessing settings and seeds. Save evaluation tables/figures separately from the selected model artifacts. Exact file formats can be chosen during implementation; local Parquet, NumPy arrays and JSON are sufficient starting options.
+
+Define one shared Python function conceptually as `recommend(inputs, artifacts, config)`. Inputs specify seed IDs or a fixed mood, filters and top-k; outputs contain song IDs, ranks, component scores and missing-feature flags. Evaluation scripts and Streamlit call this same function. A new web API is not required.
+
+## Evaluation is a core pipeline stage
+
+- Freeze queries, relevance judgments and candidate constraints before final comparison. Document within-catalog retrieval versus unseen-song generalization, duplicate/artist overlap, and where transformations are fitted.
+- Compare lyric-only, audio-only, seeded random and hybrid methods under identical conditions. Use ranking metrics only with suitable relevance judgments; distinguish them from mood alignment and data coverage.
+- Run ablations, sensitivity checks and error analysis. Record configurations, seeds, sample sizes, uncertainty, runtime and available subgroup failure cases.
+- Treat MuSe's tag-derived emotion scores as a noisy reference, complemented by independent listener ratings. Keep held-out evaluation labels out of ranking inputs.
+- Keep LLM summaries, fine-tuning and reranking conditional on demonstrated benefit. Do not introduce infrastructure simply to support an unproven modeling extension.
 
 ## Primary implementation references
 
