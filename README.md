@@ -1,10 +1,10 @@
 # Beyond the Beat
 
-**A data science project exploring music recommendation through lyrics, mood, and audio features.**
+**A project for CSE6242 where we are exploring music recommendation through lyrics, mood, and audio features.**
 
 The main work is data preparation, exploratory analysis, feature engineering, controlled recommendation experiments, and rigorous evaluation. A simple **Streamlit frontend** is the default way to demonstrate and inspect the resulting model.
 
-[Data science project board](https://github.com/users/JamezP2002/projects/5) · [Milestones](https://github.com/JamezP2002/CSE-6242-Group-Project/milestones) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Architecture](docs/ARCHITECTURE.md)
+[project board](https://github.com/users/JamezP2002/projects/5) · [Milestones](https://github.com/JamezP2002/CSE-6242-Group-Project/milestones) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Architecture](docs/ARCHITECTURE.md)
 
 > **Status:** planning and documentation. The runtime pipeline and Streamlit demo have not been implemented.
 
