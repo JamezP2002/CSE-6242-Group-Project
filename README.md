@@ -18,16 +18,16 @@ flowchart LR
 
 ## Weekly tasks
 
-Weeks are proposed relative handoff targets; team members can start in parallel and adjust the Week field as needed.
+All six current tasks belong to Week 1. Use the Kanban board for progress and the single Weeks & tasks table to organize current and future work by week.
 
 | Week | Owner | Task |
 | --- | --- | --- |
 | 1 | James | [Define the application architecture](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/25) |
 | 1 | Ian | [Prepare Spotify song metadata](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/26) |
-| 2 | Chris | [Collect and store LRCLIB lyrics](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/27) |
-| 2 | Tawhid | [Prepare audio and lyric embeddings](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/28) |
-| 3 | Nick | [Prepare Moodify for mood comparison](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/29) |
-| 4 | Renzo | [Containerize the data, backend, and React UI](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/30) |
+| 1 | Chris | [Collect and store LRCLIB lyrics](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/27) |
+| 1 | Tawhid | [Prepare audio and lyric embeddings](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/28) |
+| 1 | Nick | [Prepare Moodify for mood comparison](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/29) |
+| 1 | Renzo | [Containerize the data, backend, and React UI](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/30) |
 
 [Weekly project](https://github.com/users/JamezP2002/projects/5) · [Architecture](docs/ARCHITECTURE.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 
