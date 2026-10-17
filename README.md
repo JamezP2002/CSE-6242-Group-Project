@@ -1,55 +1,38 @@
 # Beyond the Beat
 
-**A project for CSE6242 where we are exploring music recommendation through lyrics, mood, and audio features.**
+Discover connections between songs using audio and lyric embeddings, choose their relative weight, and compare the moods of recommended song pairs.
 
-The main work is data preparation, exploratory analysis, feature engineering, controlled recommendation experiments, and rigorous evaluation. A simple **Streamlit frontend** is the default way to demonstrate and inspect the resulting model.
-
-[project board](https://github.com/users/JamezP2002/projects/5) · [Milestones](https://github.com/JamezP2002/CSE-6242-Group-Project/milestones) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Architecture](docs/ARCHITECTURE.md)
-
-> **Status:** planning and documentation. The runtime pipeline and Streamlit demo have not been implemented.
-
-## Research question
-
-Does combining lyrical meaning with available audio attributes improve the relevance and mood alignment of song recommendations compared with lyric-only, audio-only, and random baselines?
-
-We will measure the answer through reproducible experiments, ablations, error analysis, and a small independent rating study. Embedding similarity alone does not establish recommendation quality.
-
-## Data science workflow
+The project centers on Python data science, with a Python backend and React frontend. This repository currently contains the implementation plan and architecture; executable setup instructions will be added with the code.
 
 ```mermaid
 flowchart LR
-    Data["Song metadata and matched lyrics"] --> EDA["EDA and data quality audit"]
-    EDA --> Split["Frozen evaluation protocol and splits"]
-    Split --> Features["Feature preparation and lyric embeddings"]
-    Features --> Experiments["Baseline and hybrid experiments"]
-    Experiments --> Evaluation["Held-out evaluation and error analysis"]
-    Evaluation --> Artifacts["Selected config and saved artifacts"]
-    Artifacts --> Demo["Thin Streamlit demo"]
+    A[Spotify metadata and audio embeddings] --> P[Python data pipeline]
+    L[LRCLIB lyrics] --> P
+    P --> E[Audio and lyric representations]
+    E --> S[Weighted similarity and song connections]
+    M[Moodify labels] --> V[Mood comparison]
+    S --> B[Python backend]
+    V --> B
+    B --> R[React UI]
 ```
 
-Learned preprocessing and tuning use the appropriate training/validation partitions. The demo loads the selected artifacts and calls the same local recommendation function used by evaluation scripts.
+## Weekly tasks
 
-## Practical implementation
+Weeks are proposed relative handoff targets; team members can start in parallel and adjust the Week field as needed.
 
-- **Analysis:** Python, pandas/NumPy, notebooks, and reusable preprocessing/evaluation modules.
-- **Modeling:** pretrained Sentence Transformers embeddings, scaled audio features, exact cosine retrieval, and validation-tuned hybrid scores.
-- **Evidence:** versioned configs and seeds, baseline comparisons, ablation tables, quality/coverage metrics, and failure-case analysis.
-- **Demo:** one lightweight Streamlit entrypoint with song/mood controls, a results table, and a few Plotly explanation views.
+| Week | Owner | Task |
+| --- | --- | --- |
+| 1 | James | [Define the application architecture](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/25) |
+| 1 | Ian | [Prepare Spotify song metadata](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/26) |
+| 2 | Chris | [Collect and store LRCLIB lyrics](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/27) |
+| 2 | Tawhid | [Prepare audio and lyric embeddings](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/28) |
+| 3 | Nick | [Prepare Moodify for mood comparison](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/29) |
+| 4 | Renzo | [Containerize the data, backend, and React UI](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/30) |
 
-Data ingestion, feature fitting, model experiments, and evaluation run offline. UI callbacks use saved artifacts. The initial design fits in one Python environment with direct function calls.
+[Weekly project](https://github.com/users/JamezP2002/projects/5) · [Architecture](docs/ARCHITECTURE.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 
-Qdrant, local LLM summaries, and reranking are conditional experiments or scaling options. A separate API server, custom web frontend, streaming, and cloud deployment are outside the MVP. Verify data provenance and permitted uses before processing; see the [architecture decisions](docs/ARCHITECTURE.md#data-and-model-decisions).
+## Data sources
 
-## Working plan
-
-The board contains **20 tasks across five milestones**: data/EDA, baselines, hybrid experiments, evaluation with a Streamlit demo, and a reproducible research package.
-
-| View | Use |
-|---|---|
-| **Roadmap** | Research and implementation windows grouped by milestone |
-| **Milestones & tasks** | Chronological phases, priorities, workstreams, and target dates |
-| **Board** | Todo → In Progress → In Review → Done, with a separate Blocked state |
-
-P0 identifies critical research/pipeline work, P1 supports the investigation and demo, and P2 is conditional experimentation. Issues contain acceptance criteria and dependencies. Owners and completion status require team evidence.
-
-Start with [data access](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/17), [EDA](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/3), the [research environment](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/18), and the [workflow/artifact design](https://github.com/JamezP2002/CSE-6242-Group-Project/issues/24).
+- [Spotify audio embeddings and metadata](https://www.kaggle.com/datasets/serkantysz/490k-spotify-song-audio-embeddings-and-metadata)
+- [LRCLIB](https://lrclib.net/) for lyric matching and missing lyrics
+- [Moodify](https://www.kaggle.com/datasets/abdullahorzan/moodify-dataset) for mood comparison on matched songs
