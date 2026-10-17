@@ -4,7 +4,7 @@ Discover connections between songs using audio and lyric embeddings, choose thei
 
 ```mermaid
 flowchart LR
-    A[Spotify metadata and audio embeddings] --> E[Audio and lyric representations]
+    A[Spotify Audio Embeddings] --> E[Audio and lyric representations]
     L[LRCLIB lyrics] --> E
     E --> S[Weighted similarity and song connections]
     M[Moodify labels] --> V[Mood comparison]
