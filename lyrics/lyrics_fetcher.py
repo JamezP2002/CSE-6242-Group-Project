@@ -2,11 +2,17 @@ from .config import LRCLIB_BASE_URL, USER_AGENT, REQUEST_TIMEOUT_SEC, MAX_RETRIE
 from dataclasses import dataclass
 import requests
 import time
+import re
 
 API_URL = f"{LRCLIB_BASE_URL}/get"
 
 _session = requests.Session()
 _session.headers.update({"User-Agent": USER_AGENT})
+
+# For lyrics cleaning
+_TIMESTAMP = re.compile(r"\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]")
+_MUSIC_NOTES = re.compile("[\u266a\u266b\u266c]")  # ♪ ♫ ♬
+_QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
 
 
 @dataclass
@@ -15,9 +21,17 @@ class LyricsObject:
     lyrics: str = "" # Cleaned lyrics, empty when status is not "found"
 
 def clean_lyrics(text: str) -> str:
-    pass
+    text = unicodedata.normalize("NFKC", text).translate(_QUOTES) # convert lookalike characters to standard forms
+    text = _MUSIC_NOTES.sub("", text) # Get rid of music symbols
+    text = _TIMESTAMP.sub("", text) # Remove timestamps if using synced lyrics
+    text = text.replace("\t", " ") # Replace tab characters
+    text = "".join(ch for ch in text if ch == "\n" or unicodedata.category(ch)[0] != "C") # Remove control and invisible characters
+    text = "\n".join(re.sub(r" {2,}", " ", line).strip() for line in text.splitlines()) # clean up spaces in each line
+    text = re.sub(r"\n{3,}", "\n\n", text) # remove extra blank lines
+    return text.strip()
+    
 
-def fetch_lyrics(artist, track, album=None, retries=3, timeout=10):
+def fetch_lyrics(artist, track, album=None, retries=MAX_RETRIES, timeout=REQUEST_TIMEOUT_SEC):
     params = {"artist_name": artist, "track_name": track}
     # Add album to query if given
     if album:
@@ -29,3 +43,28 @@ def fetch_lyrics(artist, track, album=None, retries=3, timeout=10):
         except requests.RequestException:
             time.sleep(2 ** attempt)
             continue
+            
+        if response.status_code == 404:
+            return LyricsObject("not_found")
+        if response.status_code == 200:
+            data = response.json()
+            if data.get("instrumental"):
+                return LyricsObject("instrumental")
+            text = clean_lyrics(data.get("plainLyrics") or data.get("syncedLyrics") or "")
+            return LyricsObject("found", text) if text else LyricsObject("not_found")
+        if response.status_code == 429 or response.status_code >= 500:
+            time.sleep(2 ** attempt) # server is busy
+            continue
+        return LyricsObject("error") # Other status code = error
+        
+    return LyricsObject("error")
+    
+import unicodedata
+from collections import Counter
+import csv
+import random
+import statistics
+from pathlib import Path
+
+#if __name__ == "__main__":  # Testing purposes
+    
