@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import requests
 import time
 import re
+import unicodedata
 
 API_URL = f"{LRCLIB_BASE_URL}/get"
 
