@@ -19,6 +19,7 @@ _QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": 
 class LyricsObject:
     status: str # "found", "instrumental", "not_found", "error"
     lyrics: str = "" # Cleaned lyrics, empty when status is not "found"
+    detail: str = "" # Error descriptions
 
 def clean_lyrics(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).translate(_QUOTES) # convert lookalike characters to standard forms
@@ -37,10 +38,12 @@ def fetch_lyrics(artist, track, album=None, retries=MAX_RETRIES, timeout=REQUEST
     if album:
         params["album_name"] = album
     
+    detail = ""
     for attempt in range(retries):
         try:
             response = _session.get(API_URL, params=params, timeout=timeout)
-        except requests.RequestException:
+        except requests.RequestException as ex:
+            detail = type(ex).__name__
             time.sleep(2 ** attempt)
             continue
             
@@ -53,18 +56,12 @@ def fetch_lyrics(artist, track, album=None, retries=MAX_RETRIES, timeout=REQUEST
             text = clean_lyrics(data.get("plainLyrics") or data.get("syncedLyrics") or "")
             return LyricsObject("found", text) if text else LyricsObject("not_found")
         if response.status_code == 429 or response.status_code >= 500:
+            detail = f"HTTP {response.status_code}"
             time.sleep(2 ** attempt) # server is busy
             continue
-        return LyricsObject("error") # Other status code = error
+        return LyricsObject("error", detail=f"HTTP {response.status_code}") # Other status code = error
         
-    return LyricsObject("error")
+    return LyricsObject("error", detail=detail)
     
-import unicodedata
-from collections import Counter
-import csv
-import random
-import statistics
-from pathlib import Path
-
 #if __name__ == "__main__":  # Testing purposes
     
