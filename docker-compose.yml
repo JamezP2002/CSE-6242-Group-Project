@@ -16,9 +16,23 @@ services:
       - "8501:8501" # streamlit location http://localhost:8501
     environment:
       QDRANT_URL: http://qdrant:6333
+    volumes:
+      - ./data:/app/data:ro
     depends_on:
       - qdrant
     restart: unless-stopped
+
+  ingest:
+    build: .
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      - qdrant
+    command: ["python", "scripts/ingest_qdrant.py", "--data-dir", "/app/data"]
+    profiles:
+      - ingest
 
 volumes:
   qdrant_storage:

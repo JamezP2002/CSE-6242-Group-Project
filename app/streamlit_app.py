@@ -5,7 +5,8 @@ import streamlit as st
 from qdrant_client import QdrantClient
 
 QDRANT_URL = os.getenv("QDRANT_URL","http://localhost:6333")
-COLLECTION = "songs"
+AUDIO_COLLECTION = "audio_embeddings"
+LYRIC_COLLECTION = "lyric_embeddings"
 
 st.set_page_config(page_title="Beyond the Beat")
 
@@ -28,14 +29,14 @@ except Exception as ex:
 
 st.success(f"Connected to qdrant at {QDRANT_URL}")
 
-
-
-# sanity placeholder once we add a collection to the qdrant database
-if COLLECTION in collections:
-    count = get_client().count(collection_name=COLLECTION, exact=True).count
-    st.write(f"Collection `{COLLECTION}` has {count:,} songs.")
-else:
-    st.info(f"Collection `{COLLECTION}` doesn't exist yet. The ingest step will create it.")
+for collection in (AUDIO_COLLECTION, LYRIC_COLLECTION):
+    if collection in collections:
+        count = get_client().count(collection_name=collection, exact=True).count
+        st.write(f"Collection `{collection}` has {count:,} songs.")
+    else:
+        st.info(f"Collection `{collection}` doesn't exist yet. Run the ingest step to create it.")
 
 if collections:
+    if st.button("Refresh collection stats"):
+        st.rerun()
     st.write("Collections in Qdrant:", collections)
