@@ -1,0 +1,56 @@
+import os
+import gc
+import time
+import torch
+import pandas as pd
+from sentence_transformers import SentenceTransformer
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2", device=device)
+model.max_seq_length = 512
+embeddingdim = model.get_sentence_embedding_dimension()
+
+csv_file = "cleaned_lyrics.csv"
+chunk_size = 10000
+gpu_batch_size = 32  
+file_counter = 1
+
+
+for tempy in pd.read_csv(csv_file, chunksize=chunk_size):
+    output_parquet = f"output_chunk_{file_counter}.parquet"
+    if os.path.exists(output_parquet):
+        print(f"Chunk {file_counter} already exists. Skipping...")
+        file_counter += 1
+        continue
+    idz = tempy["id"].astype(str).fillna("").tolist()
+    names = tempy["name"].astype(str).fillna("").tolist()
+    artists = tempy["artist"].astype(str).fillna("").tolist()
+    lyrical = tempy["lyrics"].astype(str).fillna("").tolist()
+    if not lyrical:
+        file_counter += 1
+        continue
+    embeddings = model.encode(
+        lyrical, 
+        batch_size=gpu_batch_size, 
+        show_progress_bar=False,
+        convert_to_numpy=True
+    )
+    dcitonaryy = {
+        "track-id": idz,
+        "track-name": names,
+        "artist": artists
+    }
+    for idx in range(embeddingdim):
+        dcitonaryy[f"embedding{idx}"] = embeddings[:, idx]
+    o_df = pd.DataFrame(dcitonaryy)
+    o_df.to_parquet(output_parquet, engine="pyarrow", index=False)
+    print(f"Exported {output_parquet} with {embeddingdim} embedding dimensions.")
+    file_counter += 1
+    del embeddings
+    del o_df
+    if device == "cuda":
+        torch.cuda.empty_cache()
+    gc.collect()
+    time.sleep(2)
+
+print("made all da chunkz")
