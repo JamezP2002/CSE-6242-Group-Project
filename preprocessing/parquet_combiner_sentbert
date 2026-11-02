@@ -1,0 +1,19 @@
+import os
+import glob
+import pyarrow.parquet as pq
+import pyarrow as pa
+
+current_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in locals() else os.getcwd()
+output_filename = "final_sentBERT.parquet"
+output_filepath = os.path.join(current_dir, output_filename)
+all_files = glob.glob(os.path.join(current_dir, "*.parquet"))
+files_to_process = [f for f in all_files if os.path.basename(f) != output_filename]
+
+if not files_to_process:
+    print("uh oh spaghettio")
+else:
+    print(f"Found {len(files_to_process)} comboing the chunks")
+    data_tables = [pq.read_table(f) for f in files_to_process]
+    combined_table = pa.concat_tables(data_tables, promote_options="default")
+    pq.write_table(combined_table, output_filepath, compression="zstd")
+    print(f"Success hoorah!")
