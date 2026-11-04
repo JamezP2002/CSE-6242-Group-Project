@@ -34,9 +34,14 @@ EMBEDDING_PATHS = {
 
 def input_path(data_dir: Path, relative: Path) -> Path:
     path = data_dir/relative
-    if not path.is_file():
-        raise FileNotFoundError(f"{path} not found. Take a look at README.md. The data layout")
-    return path
+    if path.is_file():
+        return path
+
+    root_path = data_dir / relative.name
+    if root_path.is_file():
+        return root_path
+
+    raise FileNotFoundError(f"{path} not found. Take a look at README.md. The data layout")
 
 
 def parse_args() -> argparse.Namespace:

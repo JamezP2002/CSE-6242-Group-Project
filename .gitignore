@@ -13,6 +13,8 @@ venv/
 
 
 qdrant_storage/ 
+testing_results/*
+!testing_results/.gitkeep
 
 
 

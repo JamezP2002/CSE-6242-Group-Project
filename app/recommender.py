@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import uuid
 
 import numpy as np
 import pandas as pd
@@ -63,6 +64,18 @@ def search_songs(client: QdrantClient, text: str, limit: int = 50) -> pd.DataFra
 
 def songs_by_id(client: QdrantClient, point_ids: list[str]) -> pd.DataFrame:
     return songs_frame(client.retrieve(COLLECTION, ids=point_ids, with_payload=SONG_FIELDS))
+
+
+def random_songs(client: QdrantClient, count: int = 3) -> pd.DataFrame:
+    points, _ = client.scroll(
+        COLLECTION,
+        limit=count,
+        offset=str(uuid.uuid4()),
+        with_payload=SONG_FIELDS,
+    )
+    if len(points) < count:
+        points, _ = client.scroll(COLLECTION, limit=count, with_payload=SONG_FIELDS)
+    return songs_frame(points)
 
 
 def genres(client: QdrantClient) -> list[str]:
