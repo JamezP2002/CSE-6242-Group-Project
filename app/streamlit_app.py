@@ -251,7 +251,6 @@ def submit_feedback() -> None:
     for name, weight in st.session_state.test_weights.items():
         st.session_state[f"testing_weight_{name}"] = weight
     st.session_state.testing_current = None
-    st.session_state.testing_new_case = True
     recommend.clear()
     st.rerun()
 
