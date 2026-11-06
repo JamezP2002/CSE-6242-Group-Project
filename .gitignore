@@ -1,0 +1,37 @@
+# data lives outside git. We will need a way to load the data at build... may take a second due to size.. Let us think how we can optimize that part
+data/*
+!data/.gitkeep
+*.parquet
+
+
+
+# Local environment
+.env
+.venv/
+venv/
+
+
+
+qdrant_storage/ 
+testing_results/*
+!testing_results/.gitkeep
+
+
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+
+
+# Jupyter...
+.ipynb_checkpoints/
+
+
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

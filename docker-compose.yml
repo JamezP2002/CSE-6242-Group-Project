@@ -1,0 +1,39 @@
+name: beyond-the-beat
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.2 # Using official Qdrant's image
+    ports:
+      - "6333:6333"  # Qdrant’s REST API should be available dashboard at http://localhost:6333/dashboard (it has good info :D)
+      - "6334:6334"  # gRPC
+    volumes:
+      - qdrant_storage:/qdrant/storage  # Qdrant saves its data in /qdrant/storage inside the container...
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      - "8501:8501" # streamlit location http://localhost:8501
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - ./data:/app/data:ro
+      - ./testing_results:/app/testing_results
+    depends_on:
+      - qdrant
+    restart: unless-stopped
+
+  ingest:
+    build: .
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      - qdrant
+    command: ["python", "scripts/ingest_qdrant.py", "--data-dir", "/app/data"]
+    profiles:
+      - ingest
+
+volumes:
+  qdrant_storage:

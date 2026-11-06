@@ -1,0 +1,23 @@
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+.env
+
+
+
+# data will not go into the image...
+data/
+**/*.parquet
+qdrant_storage/
+
+
+
+notebooks/
+.venv/
+venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.ipynb_checkpoints/
