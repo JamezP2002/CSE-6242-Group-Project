@@ -99,10 +99,10 @@ The Testing page is for collecting human evaluations of randomized recommendatio
 
 1. Start the app with Docker using the setup instructions above.
 2. Open http://localhost:8501 and select **Testing** from the Streamlit navigation.
-3. Each test automatically starts with three random seed songs and randomized weights for VGGish, MERT, and qwen3.
+3. The first test starts with three seed songs and randomized weights for VGGish, MERT, and qwen3. The same seed songs are kept for every test so only the weights change.
 4. Review the seed songs and the generated Similar Songs results.
 5. Set the **Accuracy** slider from 0 (not accurate) to 10 (very accurate).
-6. Select **Submit accuracy**. The test counter increases and the next test receives new random seeds and weights.
+6. Select **Submit accuracy**. The test counter increases and the next test keeps the same seeds with new randomized weights.
 7. Repeat the process for as many test cases as needed.
 8. Select **Save testing** in the sidebar to write the collected results to `testing_results/testing_results.csv`.
 9. Use **Download testing CSV** in the sidebar to download a copy for analysis or sharing.
