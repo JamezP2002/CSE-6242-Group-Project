@@ -45,8 +45,8 @@ def filter_options() -> tuple[list[str], tuple[int, int]]:
     return rec.genres(get_client()), rec.year_bounds(get_client())
 
 
-def random_songs(count: int = 3) -> pd.DataFrame:
-    return rec.random_songs(get_client(), count)
+def random_songs(count: int = 3, features: tuple[tuple[str, float, float], ...] = ()) -> pd.DataFrame:
+    return rec.random_songs(get_client(), count, features)
 
 
 @st.cache_data(show_spinner="Finding songs...")
@@ -228,6 +228,61 @@ def similar_songs_page(
 
 def random_weights() -> dict[str, float]:
     return {name: round(random.uniform(0.0, 1.0), 2) for name in rec.VECTORS}
+  
+MOODS = {
+    "Positive": (("valence", 0.65, 1.0), ("energy", 0.6, 1.0)),
+    "Chill": (("valence", 0.4, 0.8), ("energy", 0.0, 0.45)),
+    "Dark": (("valence", 0.0, 0.35), ("energy", 0.0, 0.5)),
+    "Energetic": (("energy", 0.75, 1.0),),
+    "Study": (("energy", 0.2, 0.55), ("acousticness", 0.5, 1.0), ("valence", 0.3, 0.7)),
+    "Danceable": (("danceability", 0.75, 1.0), ("energy", 0.7, 1.0)),
+    "Natural": (("acousticness", 0.7, 1.0), ("energy", 0.0, 0.55)),
+    
+}
+
+def use_mood_seeds(selected: pd.DataFrame) -> None:
+    if "seeds" not in st.session_state:
+        st.session_state.seeds = []
+        st.session_state.seed_labels = {}
+    add_seeds(selected)
+    st.switch_page("pages/2_Similar_Songs.py")
+
+
+def mood_discov() -> None:
+    st.divider()
+    st.subheader("Discover Songs by Mood")
+    st.caption("Get 10 random tracks that fit your current vibe, and you can select any suggestions to find more similar songs!")
+
+    col1, col2 = st.columns([3, 1], vertical_alignment="bottom")
+    with col1:
+        mood = st.selectbox("Pick a mood", list(MOODS.keys()))
+    with col2:
+        shuffle = st.button("Shuffle for New Songs", use_container_width=True)
+
+    if shuffle or "mood_songs" not in st.session_state or st.session_state.get("last_mood") != mood:
+        check_qdrant()
+        st.session_state.mood_songs = random_songs(count=10, features=MOODS[mood])
+        st.session_state.last_mood = mood
+        st.session_state.mood_batch_id = st.session_state.get("mood_batch_id", 0) + 1
+
+    songs = st.session_state.mood_songs
+    if songs.empty:
+        st.info("No songs matching that mood.")
+        return
+
+    table = st.dataframe(
+        with_spotify_link(songs)[list(SONG_COLUMNS)],
+        column_config=SONG_COLUMNS,
+        hide_index=True,
+        on_select="rerun",
+        selection_mode="multi-row",
+        key=f"mood_table_{st.session_state.mood_batch_id}",
+    )
+
+    selected = songs.iloc[table.selection.rows]
+    btn_label = f"Find similar to {len(selected)} selected" if len(selected) else "Select songs above to use as seeds"
+    if st.button(btn_label, type="primary", disabled=selected.empty):
+        use_mood_seeds(selected)
 
 
 def submit_feedback() -> None:
@@ -278,7 +333,7 @@ def homepage() -> None:
     st.page_link("pages/2_Similar_Songs.py", label="Find similar songs", icon=":material/music_note:")
     st.page_link("pages/3_Analytics.py", label="View analytics", icon=":material/insights:")
     st.page_link("pages/4_Testing.py", label="Try testing page", icon=":material/science:")
-
+    mood_discov()
 
 if __name__ == "__main__":
     homepage()
