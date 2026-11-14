@@ -35,5 +35,17 @@ services:
     profiles:
       - ingest
 
+  closest:
+    build: .
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - qdrant
+    command: ["python", "scripts/closest_songs.py"]
+    profiles:
+      - closest
+
 volumes:
   qdrant_storage:
