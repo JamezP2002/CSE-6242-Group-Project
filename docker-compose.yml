@@ -19,21 +19,24 @@ services:
     volumes:
       - ./data:/app/data:ro
       - ./testing_results:/app/testing_results
+      - model_cache:/root/.cache/huggingface # lyrics model, downloaded once
     depends_on:
-      - qdrant
+      ingest:
+        condition: service_completed_successfully # the app starts once the songs are loaded
     restart: unless-stopped
 
   ingest:
     build: .
     environment:
       QDRANT_URL: http://qdrant:6333
+      DATA: ${DATA:-sample} # sample, full or local
+      REBUILD: ${REBUILD:-0} # 1 = build again
     volumes:
-      - ./data:/app/data:ro
+      - ./data:/app/data:ro # for DATA=local
     depends_on:
       - qdrant
-    command: ["python", "scripts/ingest_qdrant.py", "--data-dir", "/app/data"]
-    profiles:
-      - ingest
+    command: ["python", "scripts/ingest_qdrant.py"]
 
 volumes:
   qdrant_storage:
+  model_cache:

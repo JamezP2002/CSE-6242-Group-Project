@@ -22,56 +22,64 @@ flowchart LR
 
 Requires Docker Desktop. Qdrant runs in Docker, so there is nothing else to install (ftm)
 
-1. Put the data files in `data/` like this:
-
-   ```
-   data/
-   ├── spotify_with_lyrics.parquet
-   ├── filtered_vggish_embeddings.parquet
-   ├── filtered_mert_embeddings.parquet
-   └── filtered_qwen3_embeddings.parquet
-   ```
-
-   - The embedding files may also be placed in `data/embeddings/`
-   - Only these 4 files are read. Other files in `data/` are ignored
-   - The paths are at the top of `scripts/ingest_qdrant.py` if you need to change them
-   - `data/` is gitignored and only holds input data. Docker mounts it read-only
-
-2. Start Qdrant and the app:
+1. Start everything:
 
    ```bash
-   docker compose up --build qdrant app
+   docker compose up
    ```
 
-3. In a second terminal, load the songs into Qdrant:
+   - The first time, it downloads a 50k song sample from our public bucket (about 0.5 GB) and loads it into Qdrant. That takes a couple of minutes
+   - After that, it sees the songs are already loaded and starts right away
+   - The app starts once the songs are loaded
 
-   ```bash
-   docker compose --profile ingest run --rm ingest
-   ```
+2. Open the app at http://localhost:8501. Use the Home page to navigate to Similar Songs or Analytics. The Qdrant dashboard is at http://localhost:6333/dashboard
 
-   For a quick first try, load only the first 2,000 songs. Run the full command above later, it replaces them:
+### Picking the data
 
-   ```bash
-   docker compose --profile ingest run --rm ingest python scripts/ingest_qdrant.py --data-dir /app/data --limit 2000
-   ```
+Set `DATA` to choose which songs are loaded:
 
-4. Open the app at http://localhost:8501. Use the Home page to navigate to Similar Songs or Analytics. The Qdrant dashboard is at http://localhost:6333/dashboard.
+| `DATA` | Songs | From | Collection |
+|---|---|---|---|
+| `sample` (default) | 50k | public bucket, about 0.5 GB | `songs_sample` |
+| `full` | 422k | public bucket, about 3.4 GB | `songs_full` |
+| `local` | 422k | your own `data/` folder | `songs_full` |
 
-Stop everything with `docker compose down`. Qdrant's data is kept in the `qdrant_storage` Docker volume, so it survives restarts and if you want to delete it, you can use `docker compose down -v` to do that
+```bash
+DATA=full docker compose up
+```
 
-After changing code or `requirements.txt`, rebuild with `docker compose up --build`
+- In PowerShell: `$env:DATA="full"; docker compose up`
+- Downloads go to a temporary folder that is deleted once the songs are loaded. Only Qdrant keeps them
+- Switching keeps the other collection, so going back is instant
+- `REBUILD=1` builds it again even if it is already loaded
 
+For `DATA=local`, put the files in `data/` like this:
+
+```
+data/
+├── spotify_with_lyrics.parquet
+├── filtered_vggish_embeddings.parquet
+├── filtered_mert_embeddings.parquet
+└── filtered_qwen3_embeddings.parquet
+```
+
+- The embedding files may also be placed in `data/embeddings/`
+
+
+### Stopping and rebuilding
+
+- Stop everything with `docker compose down`. Qdrant's data is kept in the `qdrant_storage` Docker volume, so it survives restarts. `docker compose down -v` deletes it
 ## What the ingest does
 
-It builds one Qdrant collection, `songs`, with one point per song:
+It builds one Qdrant collection, `songs_sample` or `songs_full`, with one point per song
+
+Each collection has:
 
 | Part | What's in it |
 |---|---|
 | Vectors | `vggish` and `mert` for audio (standardized), `qwen3` for lyrics |
 | Payload | Spotify metadata: name, artists, album, year, genres, popularity, audio features, lyrics and `song_key` |
 | Indexes | Search by song or artist, and filters on genre, artist, year, popularity and audio features |
-
-- Rerunning it is safe. Point ids come from the Spotify track id, so songs are updated, not duplicated. Add `--recreate` to start from scratch
 - Full vectors stay on disk and a small int8 copy stays in RAM for searching
 - `song_key` groups re-releases and remasters of the same song, so the app shows only one version
 - Why these 3 embeddings: we compared all 7 on 20,000 songs. PANNs matched VGGish at 16 times the size, and mel stats, BERT and SentBERT added little
@@ -81,15 +89,16 @@ It builds one Qdrant collection, `songs`, with one point per song:
 | File | What it does |
 |---|---|
 | `scripts/ingest_qdrant.py` | Input file paths, runs the ingest steps in order |
+| `scripts/ingest/download.py` | Downloads the sample or full files from the public bucket |
 | `scripts/ingest/metadata.py` | Spotify metadata to payloads |
 | `scripts/ingest/vectors.py` | Reads the embedding files together and standardizes the audio ones |
-| `scripts/ingest/collection.py` | Collection settings, indexes and uploads |
+| `scripts/ingest/collection.py` | Collection settings, indexes, uploads and the `songs` alias |
 | `app/Home.py` | The Streamlit homepage entrypoint |
 | `app/pages/2_Similar_Songs.py` | Song search, seed selection and recommendations |
 | `app/pages/3_Analytics.py` | Collection metrics and model overview |
 | `app/pages/4_Testing.py` | Temporary randomized-weight recommendation testing |
-| `app/streamlit_app.py` | Shared Streamlit UI and recommendation helpers |
-| `app/recommender.py` | Qdrant queries for search and recommendations |
+| `app/streamlit_app.py` | Shared Streamlit UI, recommendation helpers and the lyrics model |
+| `app/recommender.py` | Qdrant queries for search and recommendations|
 
 If you want to play around with notebooks or scripts outside Docker, use Python 3.12 and `pip install -r requirements.txt`
 

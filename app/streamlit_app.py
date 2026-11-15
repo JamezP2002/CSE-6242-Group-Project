@@ -15,6 +15,8 @@ import recommender as rec
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333") # docker sets it to http://qdrant:6333
 DEFAULT_WEIGHTS = {"vggish": 1.0, "mert": 0.5, "qwen3": 0.5}
 SPOTIFY_TRACK_URL = "https://open.spotify.com/track/"
+LYRICS_MODEL = "Qwen/Qwen3-Embedding-0.6B"
+LYRICS_PROMPT = "Instruct: find song based on the description\nQuery:" # qwen3 wants an instruction on the query side only
 
 # columns of the search and results tables
 SONG_COLUMNS = {
@@ -26,7 +28,7 @@ SONG_COLUMNS = {
     "popularity": st.column_config.NumberColumn("Popularity", format="%d"),
     "spotify": st.column_config.LinkColumn("Spotify", display_text="Open"),
 }
-SCORE_COLUMN = st.column_config.NumberColumn("Score", format="%.2f", help="higher = closer to your seeds")
+SCORE_COLUMN = st.column_config.NumberColumn("Score", format="%.2f", help="higher = closer to what you picked")
 
 
 # cached qdrant calls so streamlit does not repeat them on every click
@@ -49,9 +51,16 @@ def random_songs(count: int = 3) -> pd.DataFrame:
     return rec.random_songs(get_client(), count)
 
 
+@st.cache_resource(show_spinner="Loading the lyrics model. The first time it downloads about 1.2 GB...")
+def lyrics_model():
+    from sentence_transformers import SentenceTransformer # heavy import, only when someone types lyrics text
+    return SentenceTransformer(LYRICS_MODEL, device="cpu")
+
+
 @st.cache_data(show_spinner="Finding songs...")
-def recommend(seed_ids: tuple[str, ...], weights: tuple[tuple[str, float], ...], filters: rec.Filters, top_n: int) -> pd.DataFrame:
-    return rec.recommend(get_client(), list(seed_ids), dict(weights), filters, top_n)
+def recommend(seed_ids: tuple[str, ...], weights: tuple[tuple[str, float], ...], filters: rec.Filters, top_n: int, text: str = "") -> pd.DataFrame:
+    text_query = lyrics_model().encode(text, prompt=LYRICS_PROMPT,normalize_embeddings=True).tolist() if text else None # text -> same space as the lyrics
+    return rec.recommend(get_client(), list(seed_ids), dict(weights), filters, top_n, text_query)
 
 
 def with_spotify_link(df: pd.DataFrame) -> pd.DataFrame:
@@ -76,11 +85,11 @@ def clear_seeds() -> None:
 
 def check_qdrant() -> None:
     try:
-        collections = [c.name for c in get_client().get_collections().collections]
+        exists = get_client().collection_exists(rec.COLLECTION) # also true for the songs alias
     except Exception as ex:
         st.error(f"Can't reach qdrant at {QDRANT_URL}: {ex}")
         st.stop()
-    if rec.COLLECTION not in collections:
+    if not exists:
         st.info("No songs yet. Run the ingest first")
         st.stop()
 
@@ -148,7 +157,7 @@ def search_box() -> None:
     st.button(label, on_click=add_seeds, args=(selected,), disabled=selected.empty, type="primary")
 
 
-def seed_box() -> list[str]:
+def seed_box(show_text: bool = True) -> tuple[list[str], str]:
     st.subheader("2. Seeds")
     seeds = st.session_state.seeds
     kept = st.multiselect(
@@ -164,7 +173,12 @@ def seed_box() -> list[str]:
         st.rerun()
     if seeds:
         st.button("Clear seeds", on_click=clear_seeds)
-    return seeds
+
+    text = ""
+    if show_text: # not on the testing page
+        text = st.text_input("Lyrics about (optional)", placeholder="missing home").strip()
+        st.caption("Changes the lyrics part only. Without seeds only the lyrics are used")
+    return seeds, text
 
 
 def closest_songs(
@@ -172,17 +186,21 @@ def closest_songs(
     weights: dict[str, float],
     filters: rec.Filters,
     top_n: int,
+    text: str = "",
     testing_mode: bool = False,
 ) -> None:
     st.subheader("3. Similar songs")
-    if not seeds:
-        st.info("Add a seed to see similar songs")
+    if not seeds and not text:
+        st.info("Add a seed or describe the lyrics to see similar songs")
         return
-    if not any(weight > 0 for weight in weights.values()):
-        st.warning("Turn up at least one weight")
+    active = [name for name, weight in weights.items() if weight > 0 and (seeds or name == "qwen3")] # only the vectors we use. text alone only has lyrics
+    if not active:
+        st.warning("Turn up the lyrics weight" if not seeds else "Turn up at least one weight")
         return
 
-    recommendations = recommend(tuple(seeds), tuple(weights.items()), filters, top_n)
+    if text:
+        lyrics_model() # loads it here first so its own message shows (the first time it downloads it)
+    recommendations = recommend(tuple(seeds), tuple(weights.items()), filters, top_n, text)
     if testing_mode:
         st.session_state.testing_current = {
             "seed_ids": seeds,
@@ -194,8 +212,7 @@ def closest_songs(
         st.warning("No songs match these filters")
         return
 
-    active = [name for name, weight in weights.items() if weight > 0] # only the vectors we used
-    vector_columns = {name: st.column_config.NumberColumn(rec.VECTORS[name], format="%.2f", help="similarity to your seeds") for name in active}
+    vector_columns = {name: st.column_config.NumberColumn(rec.VECTORS[name], format="%.2f", help="similarity to what you picked") for name in active}
     st.dataframe(
         with_spotify_link(recommendations)[["score", *SONG_COLUMNS, *active]],
         column_config={"score": SCORE_COLUMN, **SONG_COLUMNS, **vector_columns},
@@ -211,7 +228,7 @@ def similar_songs_page(
 ) -> None:
     if show_title:
         st.title("Beyond the Beat")
-        st.caption("Pick songs you like and find similar ones")
+        st.caption("Pick songs you like or describe the lyrics, and find similar ones")
     check_qdrant() # stops here if qdrant or the songs collection is missing
 
     if "seeds" not in st.session_state: # first run
@@ -220,8 +237,8 @@ def similar_songs_page(
 
     weights, filters, top_n = sidebar(weight_defaults, widget_prefix) # weights, filters and number of results
     search_box() # 1. search and add seeds
-    seeds = seed_box() # 2. the seeds so far
-    closest_songs(seeds, weights, filters, top_n, testing_mode=show_feedback) # 3. results table
+    seeds, text = seed_box(show_text=not show_feedback) # 2. the seeds so far + optional lyrics text
+    closest_songs(seeds, weights, filters, top_n, text, testing_mode=show_feedback) # 3. results table
     if show_feedback:
         feedback_box()
 

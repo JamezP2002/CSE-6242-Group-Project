@@ -100,6 +100,8 @@ def build_filter(filters: Filters, seeds: list[Record]) -> Filter:
         must.append(FieldCondition(key="popularity", range=Range(gte=filters.min_popularity)))
     for feature, low, high in filters.features:
         must.append(FieldCondition(key=feature,range=Range(gte=low, lte=high)))
+    if not seeds: # only typed text, nothing to leave out
+        return Filter(must=must)
 
     # never recommend the seeds or other versions of them
     must_not = [
@@ -111,10 +113,23 @@ def build_filter(filters: Filters, seeds: list[Record]) -> Filter:
     return Filter(must=must, must_not=must_not)
 
 
-def recommend(client: QdrantClient, seed_ids: list[str], weights: dict[str, float], filters:Filters, top_n: int) -> pd.DataFrame:
+def unit(vector: np.ndarray) -> np.ndarray:
+    return vector/np.linalg.norm(vector)
+
+
+def recommend(client: QdrantClient, seed_ids: list[str], weights: dict[str, float], filters:Filters, top_n: int, text_query: list[float] | None = None) -> pd.DataFrame:
     active = {name: weight for name, weight in weights.items() if weight > 0} # the app makes sure there is at least one
-    seeds = client.retrieve(COLLECTION,ids=seed_ids, with_payload=["song_key", "first_artist"], with_vectors=list(active))
-    queries = {name: np.mean([seed.vector[name] for seed in seeds], axis=0).tolist() for name in active} # several seeds -> one average vector
+
+    if not seed_ids: # only text
+        active = {name: weight for name, weight in active.items() if name == "qwen3"}
+    
+    seeds = client.retrieve(COLLECTION,ids=seed_ids, with_payload=["song_key", "first_artist"], with_vectors=list(active)) if seed_ids else []
+    queries = {name: np.mean([seed.vector[name] for seed in seeds], axis=0) for name in active if seeds} # several seeds -> one average vector
+    
+    
+    if text_query is not None and "qwen3" in active: # seeds and text count the same
+        queries["qwen3"] = unit(queries["qwen3"]) + unit(np.array(text_query)) if seeds else np.array(text_query)
+    queries = {name: query.tolist() for name, query in queries.items()}
     query_filter = build_filter(filters, seeds)
 
     candidates = set()
