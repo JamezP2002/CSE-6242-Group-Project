@@ -66,15 +66,21 @@ def songs_by_id(client: QdrantClient, point_ids: list[str]) -> pd.DataFrame:
     return songs_frame(client.retrieve(COLLECTION, ids=point_ids, with_payload=SONG_FIELDS))
 
 
-def random_songs(client: QdrantClient, count: int = 3) -> pd.DataFrame:
+def random_songs(client: QdrantClient, count: int = 3, features: tuple[tuple[str, float, float], ...] = ()) -> pd.DataFrame:
+    scroll_filter = (
+        Filter(must=[FieldCondition(key=feat, range=Range(gte=low, lte=high)) for feat, low, high in features])
+        if features
+        else None
+    )
     points, _ = client.scroll(
         COLLECTION,
+        scroll_filter=scroll_filter,
         limit=count,
         offset=str(uuid.uuid4()),
         with_payload=SONG_FIELDS,
     )
     if len(points) < count:
-        points, _ = client.scroll(COLLECTION, limit=count, with_payload=SONG_FIELDS)
+        points, _ = client.scroll(COLLECTION, scroll_filter=scroll_filter, limit=count, with_payload=SONG_FIELDS)
     return songs_frame(points)
 
 
