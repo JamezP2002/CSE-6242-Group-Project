@@ -324,15 +324,244 @@ def feedback_box() -> None:
 
 def homepage() -> None:
     st.set_page_config(page_title="Beyond the Beat", layout="wide")
-    st.title("Beyond the Beat")
-    st.subheader("Discover your next favorite song")
-    st.write(
-        "Explore songs using audio and lyric embeddings, tune the importance of each "
-        "representation, and compare the results with your preferences."
+    st.markdown(
+        """
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+        :root {
+            --beat-ink: #f7f7fb;
+            --beat-muted: #a7a9c2;
+            --beat-purple: #9b7bff;
+            --beat-pink: #f476c8;
+            --beat-panel: rgba(255, 255, 255, 0.07);
+        }
+
+        .stApp {
+            background:
+                radial-gradient(circle at 8% 12%, rgba(155, 123, 255, 0.22), transparent 28rem),
+                radial-gradient(circle at 92% 18%, rgba(244, 118, 200, 0.14), transparent 24rem),
+                linear-gradient(135deg, #0b0b17 0%, #111126 52%, #0c0c18 100%);
+            color: var(--beat-ink);
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        [data-testid="stSidebar"] {
+            display: none;
+        }
+
+        [data-testid="stHeader"] {
+            background: transparent;
+        }
+
+        .block-container {
+            max-width: 1180px;
+            padding: 3rem 2rem 5rem;
+        }
+
+        .beat-hero {
+            animation: beat-rise 0.8s ease-out both;
+            padding: 3.5rem 0 2.5rem;
+            position: relative;
+        }
+
+        .beat-kicker {
+            color: var(--beat-pink);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+        }
+
+        .beat-hero h1 {
+            color: var(--beat-ink);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(3.2rem, 8vw, 6.8rem);
+            letter-spacing: -0.07em;
+            line-height: 0.92;
+            margin: 0.9rem 0 1.4rem;
+            max-width: 820px;
+        }
+
+        .beat-hero h1 span {
+            background: linear-gradient(100deg, #fff 20%, #c7b7ff 58%, #f476c8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .beat-hero p {
+            color: var(--beat-muted);
+            font-size: 1.15rem;
+            line-height: 1.7;
+            max-width: 620px;
+        }
+
+        .beat-orbit {
+            border: 1px solid rgba(198, 180, 255, 0.25);
+            border-radius: 50%;
+            height: 170px;
+            position: absolute;
+            right: 7%;
+            top: 4rem;
+            width: 170px;
+            animation: beat-float 5s ease-in-out infinite;
+        }
+
+        .beat-orbit::before,
+        .beat-orbit::after {
+            border-radius: 50%;
+            content: "";
+            position: absolute;
+        }
+
+        .beat-orbit::before {
+            background: linear-gradient(135deg, var(--beat-purple), var(--beat-pink));
+            box-shadow: 0 0 55px rgba(155, 123, 255, 0.75);
+            height: 82px;
+            left: 43px;
+            top: 43px;
+            width: 82px;
+        }
+
+        .beat-orbit::after {
+            border: 1px solid rgba(244, 118, 200, 0.55);
+            height: 235px;
+            left: -34px;
+            top: -34px;
+            transform: rotate(38deg);
+            width: 235px;
+        }
+
+        .beat-label {
+            color: var(--beat-muted);
+            font-size: 0.78rem;
+            letter-spacing: 0.12em;
+            margin: 1.5rem 0 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .beat-card {
+            animation: beat-rise 0.8s ease-out both;
+            background: var(--beat-panel);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            min-height: 150px;
+            padding: 1.4rem;
+            transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+        }
+
+        .beat-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(198, 180, 255, 0.55);
+            transform: translateY(-5px);
+        }
+
+        .beat-card .icon {
+            color: #c7b7ff;
+            font-size: 1.7rem;
+        }
+
+        .beat-card h3 {
+            color: var(--beat-ink);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.1rem;
+            margin: 0.7rem 0 0.4rem;
+        }
+
+        .beat-card p {
+            color: var(--beat-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .beat-section {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 3.2rem;
+            padding-top: 2rem;
+        }
+
+        @keyframes beat-rise {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes beat-float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-14px) rotate(8deg); }
+        }
+
+        @media (max-width: 700px) {
+            .block-container { padding: 2rem 1rem 4rem; }
+            .beat-hero { padding-top: 2rem; }
+            .beat-orbit { opacity: 0.35; right: 0; top: 1rem; transform: scale(0.7); }
+            .beat-hero h1 { font-size: 3.6rem; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
-    st.page_link("pages/2_Similar_Songs.py", label="Find similar songs", icon=":material/music_note:")
-    st.page_link("pages/3_Analytics.py", label="View analytics", icon=":material/insights:")
-    st.page_link("pages/4_Testing.py", label="Try testing page", icon=":material/science:")
+
+    st.markdown(
+        """
+        <section class="beat-hero">
+            <div class="beat-orbit"></div>
+            <div class="beat-kicker">Audio intelligence for curious listeners</div>
+            <h1>Find the music<br><span>that feels like you.</span></h1>
+            <p>
+                Go beyond genres and playlists. Blend the sound, lyrics, and mood of
+                songs you love to uncover your next favorite track.
+            </p>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    cta_left, cta_middle, cta_right = st.columns(3, gap="medium")
+    with cta_left:
+        st.page_link(
+            "pages/2_Similar_Songs.py",
+            label="Start discovering",
+            icon=":material/arrow_forward:",
+            use_container_width=True,
+        )
+    with cta_middle:
+        st.page_link(
+            "pages/3_Analytics.py",
+            label="Explore the data",
+            icon=":material/insights:",
+            use_container_width=True,
+        )
+    with cta_right:
+        st.page_link(
+            "pages/4_Testing.py",
+            label="Test recommendations",
+            icon=":material/science:",
+            use_container_width=True,
+        )
+
+    st.markdown('<div class="beat-label">Built around how music actually feels</div>', unsafe_allow_html=True)
+    feature_columns = st.columns(3, gap="medium")
+    features = (
+        ("◉", "Sound, not labels", "Audio embeddings capture the texture, energy, and character of every track."),
+        ("✦", "Lyrics with feeling", "Blend lyrical meaning with sound to make recommendations more personal."),
+        ("↗", "Your taste, tuned", "Adjust what matters to you and see exactly why each song matches."),
+    )
+    for column, (icon, title, description) in zip(feature_columns, features):
+        with column:
+            st.markdown(
+                f"""
+                <article class="beat-card">
+                    <div class="icon">{icon}</div>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                </article>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.markdown('<div class="beat-section">', unsafe_allow_html=True)
     mood_discov()
 
 if __name__ == "__main__":
