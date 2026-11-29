@@ -38,6 +38,7 @@ EMBEDDING_PATHS = {
     "qwen3": Path("embeddings/filtered_qwen3_embeddings.parquet"),
 }
 SONGS = {"sample": 50_000, "full": 422_474} # for sanity check
+DOWNLOADS_DIR = Path(__file__).resolve().parent.parent/"downloads"
 
 
 
@@ -130,6 +131,10 @@ def main() -> None:
             ingest(client, Path(folder), args)
 
     collection.point_alias(client, args.collection) # the app now reads this collection
+    if args.data != "local": # local = your own files and also for Moodify
+        download.download_moodify(DOWNLOADS_DIR)
+
+        
     print("Done :D, check http://localhost:6333/dashboard", flush=True)
 
 
