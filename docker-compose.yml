@@ -20,6 +20,7 @@ services:
       - ./data:/app/data:ro
       - ./testing_results:/app/testing_results
       - model_cache:/root/.cache/huggingface # lyrics model, downloaded once
+      - downloads:/app/downloads:ro # Moodify labels from the ingest
     depends_on:
       ingest:
         condition: service_completed_successfully # the app starts once the songs are loaded
@@ -33,6 +34,7 @@ services:
       REBUILD: ${REBUILD:-0} # 1 = build again
     volumes:
       - ./data:/app/data:ro # for DATA=local
+      - downloads:/app/downloads
     depends_on:
       - qdrant
     command: ["python", "scripts/ingest_qdrant.py"]
@@ -43,6 +45,7 @@ services:
       QDRANT_URL: http://qdrant:6333
     volumes:
       - ./data:/app/data
+      - downloads:/app/downloads:ro
     depends_on:
       - qdrant
     command: ["python", "scripts/closest_songs.py"]
@@ -52,3 +55,4 @@ services:
 volumes:
   qdrant_storage:
   model_cache:
+  downloads:

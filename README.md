@@ -29,6 +29,7 @@ Requires Docker Desktop. Qdrant runs in Docker, so there is nothing else to inst
    ```
 
    - The first time, it downloads a 50k song sample from our public bucket (about 0.5 GB) and loads it into Qdrant. That takes a couple of minutes
+   - It also downloads the Moodify mood labels, Analytisc page uses it 
    - After that, it sees the songs are already loaded and starts right away
    - The app starts once the songs are loaded
 
@@ -68,7 +69,7 @@ data/
 
 ### Stopping and rebuilding
 
-- Stop everything with `docker compose down`. Qdrant's data is kept in the `qdrant_storage` Docker volume, so it survives restarts. `docker compose down -v` deletes it
+- Stop everything with `docker compose down`. Qdrant's data is kept in the `qdrant_storage` Docker volume, so it survives restarts. `docker compose down -v` deletes it, and the downloaded Moodify labels with it
 ## What the ingest does
 
 It builds one Qdrant collection, `songs_sample` or `songs_full`, with one point per song
@@ -89,7 +90,7 @@ Each collection has:
 | File | What it does |
 |---|---|
 | `scripts/ingest_qdrant.py` | Input file paths, runs the ingest steps in order |
-| `scripts/ingest/download.py` | Downloads the sample or full files from the public bucket |
+| `scripts/ingest/download.py` | Downloads the data from the public bucket |
 | `scripts/ingest/metadata.py` | Spotify metadata to payloads |
 | `scripts/ingest/vectors.py` | Reads the embedding files together and standardizes the audio ones |
 | `scripts/ingest/collection.py` | Collection settings, indexes, uploads and the `songs` alias |

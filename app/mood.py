@@ -3,7 +3,8 @@ from pathlib import Path
 import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-MOODIFY_PATHS = [DATA_DIR / "processed" / "moodify_lyrics.parquet", DATA_DIR / "processed" / "moodify_lyrics"]
+DOWNLOADS_DIR= DATA_DIR.parent / "downloads"
+MOODIFY_PATHS = [DATA_DIR / "processed" / "moodify_lyrics.parquet", DATA_DIR / "processed" / "moodify_lyrics",DOWNLOADS_DIR/"moodify_lyrics.parquet"]
 CLOSEST_PATH = DATA_DIR / "processed" / "closest_songs.parquet"
 
 MOODS = ["sad", "energetic", "calm", "happy"]
