@@ -8,6 +8,8 @@ from typing import Any
 import numpy as np
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
+    CreateAlias,
+    CreateAliasOperation,
     Distance,
     HnswConfigDiff,
     PayloadSchemaType,
@@ -21,6 +23,7 @@ from qdrant_client.models import (
 )
 
 HNSW_M = 16
+ALIAS = "songs"
 
 # metaadata fields
 PAYLOAD_INDEXES = {
@@ -91,3 +94,16 @@ def upload(client: QdrantClient, collection: str, ids: list[str], vectors: dict[
 def build_search_index(client: QdrantClient,collection: str) -> None:
     """Turns the graph building back on. Qdrant builds the HNSW index in the background"""
     client.update_collection(collection, hnsw_config=HnswConfigDiff(m=HNSW_M))
+
+
+def alias_target(client: QdrantClient) -> str | None:
+    return next((alias.collection_name for alias in client.get_aliases().aliases if alias.alias_name == ALIAS), None) # None before the first ingest
+
+
+def point_alias(client: QdrantClient, collection: str) -> None:
+    if ALIAS in [c.name for c in client.get_collections().collections]: # older setups have a real songs collection. an alias can not share its name
+        client.delete_collection(ALIAS)
+        print(f"Deleted the old {ALIAS!r} collection, it is an alias now", flush=True)
+
+    client.update_collection_aliases(change_aliases_operations=[CreateAliasOperation(create_alias=CreateAlias(collection_name=collection, alias_name=ALIAS))]) # also moves it if it already exists
+    print(f"{ALIAS!r} now points to {collection!r}", flush=True)
