@@ -13,7 +13,7 @@ from qdrant_client import QdrantClient
 import recommender as rec
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333") # docker sets it to http://qdrant:6333
-DEFAULT_WEIGHTS = {"vggish": 1.0, "mert": 0.5, "qwen3": 0.5}
+DEFAULT_WEIGHTS = {"vggish": 1.0, "mert": 0.25, "qwen3": 0.25} # sound leads. MERT and lyrics fine-tune the order
 SPOTIFY_TRACK_URL = "https://open.spotify.com/track/"
 LYRICS_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 LYRICS_PROMPT = "Instruct: find song based on the description\nQuery:" # qwen3 wants an instruction on the query side only
