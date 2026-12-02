@@ -123,12 +123,25 @@ def unit(vector: np.ndarray) -> np.ndarray:
     return vector/np.linalg.norm(vector)
 
 
+def finders(active: dict[str, float], seeds: list[Record], text_query: list[float] | None) -> list[str]:
+    
+    if not seeds: # only text
+        return ["qwen3"]
+    
+    found= ["vggish"] if "vggish" in active else list(active) # sound picks the songs. lists led by it were rated highest in our tests
+    
+    if text_query is not None and "qwen3" in active and "qwen3" not in found:
+        found.append("qwen3") # typed lyrics bring their own songs too
+    
+    return found
+
+
 def recommend(client: QdrantClient, seed_ids: list[str], weights: dict[str, float], filters:Filters, top_n: int, text_query: list[float] | None = None) -> pd.DataFrame:
     active = {name: weight for name, weight in weights.items() if weight > 0} # the app makes sure there is at least one
 
     if not seed_ids: # only text
         active = {name: weight for name, weight in active.items() if name == "qwen3"}
-    
+
     seeds = client.retrieve(COLLECTION,ids=seed_ids, with_payload=["song_key", "first_artist"], with_vectors=list(active)) if seed_ids else []
     queries = {name: np.mean([seed.vector[name] for seed in seeds], axis=0) for name in active if seeds} # several seeds -> one average vector
     
@@ -139,15 +152,16 @@ def recommend(client: QdrantClient, seed_ids: list[str], weights: dict[str, floa
     query_filter = build_filter(filters, seeds)
 
     candidates = set()
-    for name in active: # 200 closest songs per vector that pass the filters
+    for name in finders(active, seeds, text_query): # 200 closest songs that pass the filters
         hits = client.query_points(COLLECTION, query=queries[name], using=name, query_filter=query_filter, limit=CANDIDATES_PER_VECTOR).points
         candidates.update(hit.id for hit in hits)
+        
     if not candidates: # nothing passes the filters
         return pd.DataFrame()
 
     only_candidates = Filter(must=[HasIdCondition(has_id=list(candidates))])
     similarity = {}
-    for name in active: # exact score of every candidate on every vector, also the ones another vector found
+    for name in active: # exact score of every candidate on every vector, also the ones that did not pick it
         hits = client.query_points(
             COLLECTION,
             query=queries[name],
