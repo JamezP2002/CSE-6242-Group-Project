@@ -227,8 +227,17 @@ def similar_songs_page(
     show_title: bool = True,
 ) -> None:
     if show_title:
-        st.title("Beyond the Beat")
-        st.caption("Pick songs you like or describe the lyrics, and find similar ones")
+        apply_app_theme()
+        st.markdown(
+            """
+            <section class="beat-page-hero">
+                <div class="eyebrow">Your next favorite track</div>
+                <h1>Similar songs</h1>
+                <p>Pick songs you love or describe a lyric, then tune the sound to find your next connection.</p>
+            </section>
+            """,
+            unsafe_allow_html=True,
+        )
     check_qdrant() # stops here if qdrant or the songs collection is missing
 
     if "seeds" not in st.session_state: # first run
@@ -336,6 +345,133 @@ def feedback_box() -> None:
         on_click=submit_feedback,
         type="primary",
         use_container_width=True,
+    )
+
+
+def apply_app_theme() -> None:
+    st.markdown(
+        """
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+        :root {
+            --beat-ink: #f7f7fb;
+            --beat-muted: #a7a9c2;
+            --beat-purple: #9b7bff;
+            --beat-pink: #f476c8;
+            --beat-panel: rgba(255, 255, 255, 0.065);
+        }
+
+        .stApp {
+            background:
+                radial-gradient(circle at 8% 12%, rgba(155, 123, 255, 0.19), transparent 28rem),
+                radial-gradient(circle at 92% 18%, rgba(244, 118, 200, 0.12), transparent 24rem),
+                linear-gradient(135deg, #0b0b17 0%, #111126 52%, #0c0c18 100%);
+            color: var(--beat-ink);
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        [data-testid="stHeader"] { background: transparent; }
+        .block-container { max-width: 1320px; padding: 2.5rem 2rem 5rem; }
+        h1, h2, h3 { color: var(--beat-ink); font-family: 'Space Grotesk', sans-serif; }
+        p, [data-testid="stCaptionContainer"] { color: var(--beat-muted); }
+
+        [data-testid="stSidebar"] {
+            background: rgba(13, 13, 28, 0.94);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        [data-testid="stMetric"] {
+            background: var(--beat-panel);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 16px;
+            padding: 1rem 1.15rem;
+        }
+        [data-testid="stMetricLabel"] { color: var(--beat-muted); }
+        [data-testid="stMetricValue"] {
+            color: var(--beat-ink);
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .stButton > button, [data-testid="stPageLink"] a {
+            border-radius: 12px;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stButton > button:hover, [data-testid="stPageLink"] a:hover {
+            border-color: rgba(198, 180, 255, 0.7);
+            box-shadow: 0 8px 26px rgba(104, 75, 181, 0.2);
+            transform: translateY(-2px);
+        }
+        .stButton > button[kind="primary"] {
+            background: linear-gradient(100deg, #8665ee, #c45bb9);
+            border: 0;
+            color: white;
+        }
+
+        [data-baseweb="select"] > div, [data-baseweb="input"] > div,
+        [data-baseweb="textarea"] > div {
+            background: rgba(255, 255, 255, 0.055);
+            border-color: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+        [data-testid="stDataFrame"] {
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        [data-testid="stPlotlyChart"] {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 16px;
+            padding: 0.4rem;
+        }
+
+        .stTabs [data-baseweb="tab-list"] { gap: 0.5rem; }
+        .stTabs [data-baseweb="tab"] {
+            background: rgba(255, 255, 255, 0.045);
+            border-radius: 10px 10px 0 0;
+            color: var(--beat-muted);
+            padding: 0.65rem 1rem;
+        }
+        .stTabs [aria-selected="true"] {
+            background: rgba(155, 123, 255, 0.16);
+            color: var(--beat-ink);
+        }
+
+        .beat-page-hero {
+            animation: beat-rise 0.65s ease-out both;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1.8rem;
+            padding: 1rem 0 1.5rem;
+        }
+        .beat-page-hero .eyebrow {
+            color: var(--beat-pink);
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.17em;
+            text-transform: uppercase;
+        }
+        .beat-page-hero h1 {
+            font-size: clamp(2.4rem, 5vw, 4rem);
+            letter-spacing: -0.055em;
+            line-height: 1;
+            margin: 0.7rem 0 0.55rem;
+        }
+        .beat-page-hero p {
+            color: var(--beat-muted);
+            font-size: 1rem;
+            margin: 0;
+        }
+        @keyframes beat-rise {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 700px) {
+            .block-container { padding: 1.5rem 1rem 3rem; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
 
 

@@ -8,9 +8,10 @@ from plotly.subplots import make_subplots
 
 import analytics
 import mood
-from streamlit_app import DEFAULT_WEIGHTS, check_qdrant, get_client, rec
+from streamlit_app import DEFAULT_WEIGHTS, apply_app_theme, check_qdrant, get_client, rec
 
 st.set_page_config(page_title="Analytics | Beyond the Beat", layout="wide")
+apply_app_theme()
 
 THEME = "dark" if st.context.theme.type == "dark" else "light"
 INK, SURFACE = ("#f0efec", "#0e1117") if THEME == "dark" else ("#0b0b0b", "#ffffff")
@@ -372,8 +373,16 @@ def moodify_tab(songs, catalog):
     )
 
 
-st.title("Analytics")
-st.caption("The Beyond the Beat catalog, its sound, its embeddings and its moods")
+st.markdown(
+    """
+    <section class="beat-page-hero">
+        <div class="eyebrow">Inside the sound</div>
+        <h1>Analytics</h1>
+        <p>Explore the catalog, compare audio features, and see how sound, lyrics, and mood connect.</p>
+    </section>
+    """,
+    unsafe_allow_html=True,
+)
 check_qdrant()
 
 points_count = get_client().count(rec.COLLECTION, exact=True).count
