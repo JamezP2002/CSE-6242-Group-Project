@@ -671,7 +671,7 @@ def homepage() -> None:
         unsafe_allow_html=True,
     )
 
-    cta_left, cta_middle, cta_right = st.columns(3, gap="medium")
+    cta_left, cta_middle = st.columns(2, gap="medium")
     with cta_left:
         st.page_link(
             "pages/2_Similar_Songs.py",
@@ -686,14 +686,6 @@ def homepage() -> None:
             icon=":material/insights:",
             use_container_width=True,
         )
-    with cta_right:
-        st.page_link(
-            "pages/4_Testing.py",
-            label="Test recommendations",
-            icon=":material/science:",
-            use_container_width=True,
-        )
-
     st.markdown('<div class="beat-label">Built around how music actually feels</div>', unsafe_allow_html=True)
     feature_columns = st.columns(3, gap="medium")
     features = (
