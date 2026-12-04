@@ -97,15 +97,15 @@ Each collection has:
 | `app/Home.py` | The Streamlit homepage entrypoint |
 | `app/pages/2_Similar_Songs.py` | Song search, seed selection and recommendations |
 | `app/pages/3_Analytics.py` | Collection metrics and model overview |
-| `app/pages/4_Testing.py` | Temporary randomized-weight recommendation testing |
+| `app/testing_page.py` | Retained randomized-weight testing page, not shown in app navigation |
 | `app/streamlit_app.py` | Shared Streamlit UI, recommendation helpers and the lyrics model |
 | `app/recommender.py` | Qdrant queries for search and recommendations|
 
 If you want to play around with notebooks or scripts outside Docker, use Python 3.12 and `pip install -r requirements.txt`
 
-## Temporary testing workflow
+## Temporary testing workflow (not exposed in the app)
 
-The Testing page is for collecting human evaluations of randomized recommendations:
+The Testing page source remains in `app/testing_page.py`, but it is excluded from user-facing app navigation. To use it temporarily, move it into `app/pages/` as `4_Testing.py` and rebuild the app. After testing, move it back out of `app/pages/`.
 
 1. Start the app with Docker using the setup instructions above.
 2. Open http://localhost:8501 and select **Testing** from the Streamlit navigation.
