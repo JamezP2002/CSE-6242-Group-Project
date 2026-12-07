@@ -1,3 +1,5 @@
+"""Run recommendation tests, collect ratings, and save their results."""
+
 import streamlit as st
 import json
 from pathlib import Path
@@ -26,6 +28,7 @@ def save_testing() -> None:
     if not st.session_state.test_log:
         st.warning("Complete at least one test before saving.")
         return
+    # Store structured test details as JSON columns in a portable CSV.
     rows = []
     for test in st.session_state.test_log:
         rows.append(
@@ -48,6 +51,7 @@ def load_testing() -> list[dict]:
     if not RESULTS_PATH.exists():
         return []
     try:
+        # Restore the JSON columns so prior tests can be shown in the page.
         saved = pd.read_csv(RESULTS_PATH)
         return [
             {
@@ -69,6 +73,7 @@ def load_testing() -> list[dict]:
 st.set_page_config(page_title="Testing | Beyond the Beat", layout="wide")
 check_qdrant()
 
+# Initialize the session state once so reruns keep the current test intact.
 if "test_count" not in st.session_state:
     st.session_state.test_count = 0
 if "test_feedback" not in st.session_state:

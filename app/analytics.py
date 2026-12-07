@@ -1,3 +1,5 @@
+"""Load catalog data and compute analytics used by the dashboard."""
+
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +19,7 @@ CLOSEST_PER_SEED = 10
 
 
 def scroll_range(client: QdrantClient, start: str, stop: str | None) -> list[dict]:
+    # Scan one UUID range so catalog loading can run in parallel.
     rows, offset = [], start
     while offset is not None and (stop is None or str(offset) < stop):
         points, offset = client.scroll(rec.COLLECTION, limit=PAGE, offset=offset, with_payload=CATALOG_FIELDS)
@@ -40,6 +43,7 @@ def vector_sizes(client: QdrantClient) -> dict[str, int]:
 
 
 def closest_moods(catalog: pd.DataFrame, closest: pd.DataFrame, moods: list[str]) -> pd.DataFrame:
+    # Count each seed's nearest neighbors by mood, keeping empty moods visible.
     found = catalog["mood"].reindex(closest["neighbor"]).to_numpy()
     counts = pd.crosstab(closest["seed"].to_numpy(), found)
     return counts.reindex(index=closest["seed"].unique(), columns=moods, fill_value=0)
@@ -51,6 +55,7 @@ def mood_pairs(seed_moods: pd.Series, counts: pd.DataFrame, moods: list[str]) ->
 
 
 def song_map(client: QdrantClient, point_ids: list[str], vector: str) -> tuple[np.ndarray, np.ndarray]:
+    # Normalize embeddings before projecting them into a two-dimensional map.
     vectors = {}
     for start in range(0, len(point_ids), 500):
         points = client.retrieve(rec.COLLECTION, ids=point_ids[start : start + 500], with_payload=False, with_vectors=[vector])

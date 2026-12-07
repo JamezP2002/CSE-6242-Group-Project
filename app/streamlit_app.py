@@ -275,6 +275,7 @@ def use_mood_seeds(selected: pd.DataFrame) -> None:
 
 
 def mood_discov() -> None:
+    # Mood presets become audio-feature filters for a fresh batch of songs.
     st.divider()
     st.subheader("Discover Songs by Mood")
     st.caption("Get 10 random tracks that fit your current vibe, and you can select any suggestions to find more similar songs!")
@@ -316,6 +317,7 @@ def submit_feedback() -> None:
     if current is None:
         st.error("Run a recommendation before submitting feedback.")
         return
+    # Save the setup and rating together so each test can be reproduced.
     st.session_state.test_log.append(
         {
             "test_number": st.session_state.test_count + 1,
@@ -349,6 +351,7 @@ def feedback_box() -> None:
 
 
 def apply_app_theme() -> None:
+    # Shared styles keep the discovery and analytics pages visually consistent.
     st.markdown(
         """
         <style>
@@ -476,6 +479,7 @@ def apply_app_theme() -> None:
 
 
 def homepage() -> None:
+    # The landing page links into discovery, analytics, and mood browsing.
     st.set_page_config(page_title="Beyond the Beat", layout="wide")
     st.markdown(
         """
