@@ -137,6 +137,7 @@ def finders(active: dict[str, float], seeds: list[Record], text_query: list[floa
 
 
 def recommend(client: QdrantClient, seed_ids: list[str], weights: dict[str, float], filters:Filters, top_n: int, text_query: list[float] | None = None) -> pd.DataFrame:
+    # Build a shared candidate pool, then rank it using every active embedding.
     active = {name: weight for name, weight in weights.items() if weight > 0} # the app makes sure there is at least one
 
     if not seed_ids: # only text

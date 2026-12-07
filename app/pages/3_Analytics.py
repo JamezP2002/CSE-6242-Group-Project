@@ -1,3 +1,5 @@
+"""Explore catalog, audio, embedding, and mood analytics."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -44,6 +46,7 @@ EMBEDDING_NOTES = {
 
 
 def scale(colors):
+    # Plotly colorscales use normalized positions from zero to one.
     return [[i / (len(colors) - 1), color] for i, color in enumerate(colors)]
 
 
@@ -144,6 +147,7 @@ def popularity_chart(songs):
 
 
 def catalog_tab(songs):
+    # Summarize catalog composition and release trends.
     left, right = st.columns(2)
     with left:
         year_chart(songs)
@@ -262,6 +266,7 @@ def song_map_chart(songs, catalog):
 
 
 def embeddings_tab(songs, catalog):
+    # Compare embedding dimensions and visualize songs in each embedding space.
     st.write(
         "Each song has three embeddings, two from its audio and one from its lyrics. "
         "Recommendations combine the similarity scores from all three."
@@ -320,6 +325,7 @@ def mood_matrix(pairs):
 
 
 def moodify_tab(songs, catalog):
+    # Compare independent Moodify labels with the moods of nearest neighbors.
     st.write(
         "[Moodify](https://www.kaggle.com/datasets/abdullahorzan/moodify-dataset) labels Spotify tracks as "
         "**sad**, **energetic**, **calm** or **happy**. The recommender does not use these labels, which makes "
@@ -373,6 +379,7 @@ def moodify_tab(songs, catalog):
     )
 
 
+# Load the filtered catalog once, then render only the selected analysis tab.
 st.markdown(
     """
     <section class="beat-page-hero">

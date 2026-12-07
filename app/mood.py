@@ -1,3 +1,5 @@
+"""Find Moodify labels and map them onto the song catalog."""
+
 from pathlib import Path
 
 import pandas as pd
@@ -15,6 +17,7 @@ MOOD_COLORS = {
 
 
 def moodify_path():
+    # Prefer processed labels, with the original download as a fallback.
     return next((path for path in MOODIFY_PATHS if path.exists()), None)
 
 
@@ -23,5 +26,6 @@ def load_moodify(path):
 
 
 def track_moods(moodify):
+    # Expand rows that contain multiple Spotify track IDs into one row per ID.
     songs = moodify.assign(track_id=moodify["version_ids"].str.split(",")).explode("track_id")
     return songs.drop_duplicates("track_id").set_index("track_id")["mood"]
